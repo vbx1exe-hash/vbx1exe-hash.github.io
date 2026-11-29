@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Vitor Emanuel</title>
 <meta name="description" content="Vitor Emanuel: publicitário e desenvolvedor de sistemas. CEO da Empresa Inteligente e co-fundador da NuRec Company e da Layer Studio.">
 <meta name="theme-color" content="#121212">
@@ -503,6 +503,23 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
 .ent-card .selo{justify-self:start;width:max-content;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:999px;background:var(--acc);color:#141414}
 .ent-card p{font-size:14.5px}
 @media (prefers-reduced-motion:reduce){.entrada,.ent-box{transition:none}}
+
+/* celular: sem zoom (toque duplo e pinça) e sem zoom automático ao tocar em campos */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+
+/* celular: menu com fundo cinza sólido (sem transparência) */
+@media (max-width:860px){
+  .menu{background:#2b2926!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 24px 60px -20px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.08)!important}
+  .nav.solid,.nav:has(.menu.open){background:#2b2926!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+/* celular: as 3 empresas do topo lado a lado e menores */
+@media (max-width:600px){
+  .papeis{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important}
+  .papel{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;font-size:10.5px!important;line-height:1.2;padding:9px 6px!important;border-radius:14px!important;white-space:normal}
+  .papel .mini{width:24px!important;height:24px!important;margin:0!important;border-radius:7px!important}
+  .papel b{display:block;font-size:9.5px;letter-spacing:.04em;text-transform:uppercase}
+}
 </style>
 </head>
 <body>
