@@ -496,6 +496,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
 .ent-box .btn{justify-content:center;width:100%}
 .ent-site{all:unset;cursor:pointer;justify-self:center;font-size:14px;color:var(--mut);text-decoration:underline;text-underline-offset:4px;padding:4px 8px}
 .ent-site:hover{color:var(--txt)}
+/* card compacto da área de cursos */
+.ent-card{width:min(380px,100%);padding:30px 26px 26px;gap:14px;text-align:left}
+.ent-card h3{margin:0;font-size:34px;line-height:1;padding-right:44px}
+.ent-card .cc-tag{background:linear-gradient(100deg,#f26b1d,#ff9a52 45%,#e2530f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ent-card .selo{justify-self:start;width:max-content;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:999px;background:var(--acc);color:#141414}
+.ent-card p{font-size:14.5px}
 @media (prefers-reduced-motion:reduce){.entrada,.ent-box{transition:none}}
 </style>
 </head>
@@ -861,18 +867,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
 
 
 <div class="entrada" id="entrada" role="dialog" aria-modal="true" aria-labelledby="entTit" hidden>
-  <div class="ent-box glass">
+  <div class="ent-box ent-card glass">
     <button class="ent-x" type="button" data-fecha aria-label="Fechar e ver o site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <span class="eyebrow">Área de cursos</span>
-    <h2 class="h" id="entTit">Comece a aprender <span class="tag">hoje.</span></h2>
-    <p>Veja os cursos e o app Meu QG e libere o acesso na hora.</p>
-    <ul class="area-lista">
-      <li><b>Claude na Prática</b><span>IA no trabalho e para ganhar dinheiro</span><em>R$ 19,90</em></li>
-      <li><b>Empreenda Jovem</b><span>Empreender ainda no ensino médio</span><em>R$ 19,90</em></li>
-            <li><b>Meu QG</b><span>App para organizar finanças, agenda e rotina</span><em>R$ 19,90</em></li>
-    </ul>
-    <a class="btn pri" href="cursos/">Entrar na área de cursos <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    <button class="ent-site" type="button" data-fecha>Não, quero ver o site</button>
+    <span class="selo"><i class="vivo"></i>Cursos e app</span>
+    <h3 id="entTit">Área de <span class="cc-tag">cursos</span></h3>
+    <p>Claude na Prática, Empreenda Jovem e Meu QG, a partir de R$ 19,90.</p>
+    <a class="btn pri" href="cursos/">Ver os cursos <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>
 </div>
 
@@ -1006,7 +1006,7 @@ f.onsubmit=e=>{e.preventDefault();let ok=true;
   q.querySelectorAll('[data-fecha]').forEach(b=>b.addEventListener('click',fecha));
   q.addEventListener('click',e=>{if(e.target===q)fecha()});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!q.hidden)fecha()});
-  setTimeout(()=>{antes=document.activeElement;q.hidden=false;document.documentElement.style.overflow='hidden';requestAnimationFrame(()=>{q.classList.add('on');q.querySelector('.btn').focus({preventScroll:true})})},500)})();
+  setTimeout(()=>{antes=document.activeElement;q.hidden=false;document.documentElement.style.overflow='hidden';requestAnimationFrame(()=>q.classList.add('on'))},500)})();
 </script>
 </body>
 </html>
