@@ -19,7 +19,7 @@ window.DADOS = {
 
   /* ferramentas de medição: só carregam se o visitante ACEITAR no aviso de cookies.
      Deixe vazio se não usar. */
-  metaPixel: '',          // ID do Pixel da Meta (Facebook/Instagram). Ex.: 123456789012345
+  metaPixel: '1195898166722218', // ID do Pixel da Meta (Facebook/Instagram). Ex.: 123456789012345
   googleAnalytics: ''     // ID do Google Analytics 4. Ex.: G-XXXXXXXXXX
 };
 
