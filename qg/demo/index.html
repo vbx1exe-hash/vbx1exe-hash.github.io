@@ -11,7 +11,7 @@
   var hoje=d(0),ym=hoje.slice(0,7),dia=+hoje.slice(8);
   function noMes(n){var v=Math.max(1,dia-n);return ym+'-'+String(v).padStart(2,'0')}
   function put(k,v){M['qg:'+k]=JSON.stringify(v)}
-  put('perfil',{nome:'Ana',marca:'meuqg',slogan:'Trabalho // Estudos // Vida',bio:'',sobre:'',email:'',instagram:'',tom:'direto',publico:'',pilares:['Dicas','Bastidores','Cases','Pessoal','Educativo','Novidades'],urgentes:[],cor:'#3d7bfd',tema:'claro'});
+  put('perfil',{nome:'Vitória',marca:'meuqg',slogan:'Trabalho // Estudos // Vida',bio:'',sobre:'',email:'',instagram:'',tom:'direto',publico:'',pilares:['Dicas','Bastidores','Cases','Pessoal','Educativo','Novidades'],urgentes:[],cor:'#3d7bfd',tema:'claro'});
   put('fin',{rendas:[{id:'r1',nome:'Salário',tipo:'Salário',valor:3200,dia:5,ativo:true},{id:'r2',nome:'Freelas de design',tipo:'Freela',valor:850,dia:20,ativo:true}],
     fixas:[{id:'f1',nome:'Aluguel',categoria:'Moradia',valor:1100,dia:10,ativo:true},{id:'f2',nome:'Faculdade',categoria:'Educação',valor:420,dia:8,ativo:true},{id:'f3',nome:'Internet',categoria:'Assinaturas',valor:99.9,dia:15,ativo:true},{id:'f4',nome:'Academia',categoria:'Saúde',valor:89.9,dia:5,ativo:true},{id:'f5',nome:'Plano do celular',categoria:'Assinaturas',valor:49.9,dia:12,ativo:true}],
     invest:[{id:'i1',nome:'Reserva no Nubank',tipo:'Reserva de emergência',instituicao:'Nubank',aportado:2400,atual:2580,taxa:10.5},{id:'i2',nome:'Tesouro Selic 2029',tipo:'Tesouro Direto',instituicao:'Tesouro',aportado:1500,atual:1612,taxa:11}],
