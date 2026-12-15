@@ -2972,10 +2972,85 @@ body.qg-oculto #view canvas{filter:blur(10px);pointer-events:none}`;document.hea
     return r};
   window.abrirConfig=abrirConfig;
 })();
+/* ===== Finanças: cada mês que termina é fechado (guarda as rendas e contas fixas como estavam).
+   Mudar uma conta fixa ou renda vale do mês atual em diante; os meses passados não mudam e ficam só para consulta. ===== */
+(function(){
+  const cp=a=>JSON.parse(JSON.stringify(a||[]));
+  const M=()=>{if(!S.fin.meses||typeof S.fin.meses!=='object'||Array.isArray(S.fin.meses))S.fin.meses={};return S.fin.meses};
+  const passado=m=>m<curYM();
+  /* fecha os meses que já acabaram e ainda não foram fechados */
+  const fecha=()=>{if(!S||!S.fin)return false;const cur=curYM(),ms=M();let m=inicioQG(),n=0,mud=false;
+    while(m<cur&&n<120){if(!ms[m]){ms[m]={rendas:cp(S.fin.rendas),fixas:cp(S.fin.fixas),fechado:today()};mud=true}m=ymShift(m,1);n++}
+    const ks=Object.keys(ms).sort();if(ks.length>48){ks.slice(0,-48).forEach(k=>delete ms[k]);mud=true}
+    if(mud)commit('fin');return mud};
+  /* usa as listas guardadas quando o mês é passado */
+  const comMes=(m,f)=>{const s=m&&passado(m)&&M()[m];if(!s)return f();const R=S.fin.rendas,F=S.fin.fixas;S.fin.rendas=s.rendas;S.fin.fixas=s.fixas;try{return f()}finally{S.fin.rendas=R;S.fin.fixas=F}};
+  const fo=fin;fin=function(m){return comMes(m,()=>fo(m))};
+  const ap=aPagar;aPagar=function(m){return comMes(m,()=>ap(m))};
+  const fr=finRendas;finRendas=function(){return comMes(ui.finMes,()=>fr.apply(this,arguments))};
+  const ff=finFixas;finFixas=function(){return comMes(ui.finMes,()=>ff.apply(this,arguments))};
+  /* travas do mês passado */
+  const abertos={};
+  const SEMPRE=['novaRenda','editRenda','novaFixa','editFixa'];            // definição das contas: nunca muda no passado
+  const CORRIGE=['pagoFixa','pagoLanc','editLanc','novoLanc','novaEntrada']; // só com "Desbloquear para corrigir"
+  const travado=act=>route()==='financas'&&passado(ui.finMes)&&(SEMPRE.includes(act)||(CORRIGE.includes(act)&&!abertos[ui.finMes]));
+  const avisa=act=>toast(SEMPRE.includes(act)?'Mês fechado: as contas fixas e rendas de '+ymLabel(ui.finMes).toLowerCase()+' ficam como estavam. Mude no mês atual.':'Mês fechado. Toque em "Desbloquear para corrigir" para mudar.');
+  window.addEventListener('click',e=>{fecha();const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const act=el.dataset.act;
+    if(act==='finAbrir'||act==='finFechar'){e.preventDefault();e.stopImmediatePropagation();if(act==='finAbrir')abertos[ui.finMes]=1;else delete abertos[ui.finMes];render();return}
+    if(travado(act)){e.preventDefault();e.stopImmediatePropagation();avisa(act)}},true);
+  window.addEventListener('submit',e=>{if(e.target&&e.target.id==='quickVar'&&travado('novoLanc')){e.preventDefault();e.stopImmediatePropagation();avisa('novoLanc')}},true);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fecha()});
+  const st=document.createElement('style');st.textContent=`
+.mes-fechado{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2,var(--surface));font-size:13px}
+.mes-fechado svg{width:16px;height:16px;flex:none}
+.mes-fechado b{font-weight:750}
+.mes-fechado span{flex:1 1 200px;color:var(--muted)}
+.mes-fechado.aberto{border-color:var(--warn,#d99a00)}
+body.fin-passado #fin-rendas [data-act="novaRenda"],body.fin-passado #fin-fixas [data-act="novaFixa"]{display:none}
+body.fin-passado.fin-travado #fin-var .quick,body.fin-passado.fin-travado #fin-var [data-act="novoLanc"],body.fin-passado.fin-travado #fin-var [data-act="novaEntrada"]{display:none}
+body.fin-passado.fin-travado #fin-fixas .pay,body.fin-passado.fin-travado #fin-var .pay{opacity:.75;cursor:default}
+body.fin-passado.fin-travado .pago-dica,body.fin-passado .pago-dica{display:none}`;document.head.appendChild(st);
+  const CAD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const dr=doRender;
+  doRender=function(){fecha();const r=dr.apply(this,arguments);
+    const p=route()==='financas'&&passado(ui.finMes),ab=!!abertos[ui.finMes];
+    document.body.classList.toggle('fin-passado',p);document.body.classList.toggle('fin-travado',p&&!ab);
+    if(p&&!document.querySelector('#view .mes-fechado')){const alvo=document.querySelector('#view .fin-jump')||document.querySelector('#view .kpis');
+      const html='<div class="mes-fechado'+(ab?' aberto':'')+'">'+CAD+'<span><b>'+ymLabel(ui.finMes)+' está fechado.</b> '+(ab?'Você pode marcar pago e corrigir lançamentos deste mês. As contas fixas e rendas continuam como estavam.':'Ele fica como estava. Mudanças nas contas fixas e rendas valem do mês atual em diante.')+'</span>'+
+        (ab?'<button class="btn sm" data-act="finFechar">Fechar de novo</button>':'<button class="btn sm ghost" data-act="finAbrir">Desbloquear para corrigir</button>')+'</div>';
+      if(alvo)alvo.insertAdjacentHTML(alvo.classList.contains('fin-jump')?'afterend':'beforebegin',html)}
+    return r};
+})();
+/* ===== Demandas: Standby (pausa a demanda; o cartão fica amarelo transparente) ===== */
+(function(){
+  const PAUSA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
+        PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>';
+  const st=document.createElement('style');st.textContent=`
+#view .card.standby{background:rgba(250,204,21,.2)!important;border-color:rgba(234,179,8,.55)!important;box-shadow:none}
+#view .card.standby b{opacity:.8}
+#view .col .card.standby{order:5}
+#view .col{display:flex;flex-direction:column}
+#view .col>.col-hd{order:0}
+#view tr.standby td{background:rgba(250,204,21,.16)}
+.badge.sb{background:rgba(250,204,21,.38);color:#6b4f00;border:1px solid rgba(234,179,8,.5);font-weight:700}
+[data-theme="escuro"] .badge.sb,.dark .badge.sb{color:#ffe27a}
+#view .card .sb-btn svg{width:13px;height:13px}
+#view .card.standby .sb-btn{color:#a07800}`;document.head.appendChild(st);
+  A.demSb=el=>{const d=byId(S.dem.items,el.dataset.id);if(!d)return;d.standby=!d.standby;commit('dem');toast(d.standby?'Demanda em standby':'Demanda saiu do standby')};
+  const dr=doRender;
+  doRender=function(){const r=dr.apply(this,arguments);if(route()!=='demandas')return r;
+    document.querySelectorAll('#view .card[data-act="editDem"][data-id]').forEach(c=>{const d=byId(S.dem.items,c.dataset.id);if(!d||c.querySelector('.sb-btn'))return;
+      const sb=!!d.standby&&d.status!=='feito';c.classList.toggle('standby',sb);
+      const mv=c.querySelector('.mv');if(mv&&d.status!=='feito')mv.insertAdjacentHTML('afterbegin','<button class="icon-btn sb-btn" data-act="demSb" data-id="'+d.id+'" aria-label="'+(sb?'Tirar do standby':'Colocar em standby')+'" title="'+(sb?'Tirar do standby':'Standby')+'">'+(sb?PLAY:PAUSA)+'</button>');
+      if(sb){const m=c.querySelector('.meta');if(m)m.insertAdjacentHTML('afterbegin','<span class="badge sb">Standby</span>')}});
+    document.querySelectorAll('#view tr[data-act="editDem"][data-id]').forEach(t=>{const d=byId(S.dem.items,t.dataset.id);if(!d||!d.standby||d.status==='feito'||t.classList.contains('standby'))return;
+      t.classList.add('standby');const td=t.children[3];if(td)td.insertAdjacentHTML('beforeend',' <span class="badge sb">Standby</span>')});
+    return r};
+})();
 initStore();
 aplicarCor(PERFIL.cor);
 if(!PERFIL_OK())setTimeout(()=>abrirConfig(true),80);
-window.QG_VER=22;
+window.QG_VER=24;
 (function(){if(true||!/^https?:$/.test(location.protocol))return;
   const tinha=!!navigator.serviceWorker.controller;let recarregou=false;
   const ocupado=()=>!!document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
