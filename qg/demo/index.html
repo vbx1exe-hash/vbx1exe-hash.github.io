@@ -2943,7 +2943,7 @@ A.backup=baixarBackup;
 @media (max-width:760px){.olho-mob{display:inline-grid;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:calc(max(12px,env(safe-area-inset-right,0px)) + 120px);z-index:30;box-shadow:var(--shadow);background:var(--surface)}.olho-mob svg{width:16px;height:16px}}
 .olho-mob.ativo,#olhoBtn.ativo{color:var(--accent)}
 #olhoBtn svg{width:15px;height:15px;vertical-align:-2px;margin-right:4px}
-body.qg-oculto #view canvas{filter:blur(10px);pointer-events:none}`;document.head.appendChild(st);
+body.qg-oculto canvas{filter:blur(10px);pointer-events:none}`;document.head.appendChild(st);
   const som=document.getElementById('somMob');if(som)som.insertAdjacentHTML('afterend','<button class="icon-btn olho-mob" data-act="ocultar" id="olhoMob"></button>');
   const sb=document.getElementById('sonsBtn');if(sb)sb.insertAdjacentHTML('afterend','<button class="btn sm ghost" data-act="ocultar" id="olhoBtn"></button>');
   const pinta=()=>{document.body.classList.toggle('qg-oculto',on);const t=on?'Mostrar valores':'Ocultar valores';
@@ -2951,11 +2951,14 @@ body.qg-oculto #view canvas{filter:blur(10px);pointer-events:none}`;document.hea
     const b=document.getElementById('olhoBtn');if(b){b.innerHTML=(on?FECHADO:OLHO)+(on?'Valores ocultos':'Ocultar valores');b.classList.toggle('ativo',on);b.setAttribute('aria-pressed',on)}};
   /* troca "R$ 1.234,56" por "R$ •••••" em tudo que está na tela */
   const RE=/-?R\$\s?-?[\d.]+(,\d{1,2})?(\s?mil)?/g;
-  const esconde=()=>{const v=document.getElementById('view');if(!v)return;const w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT);const L=[];
-    while(w.nextNode()){const n=w.currentNode;if(/R\$/.test(n.nodeValue))L.push(n)}L.forEach(n=>{n.nodeValue=n.nodeValue.replace(RE,'R$ •••••')})};
-  A.ocultar=()=>{on=!on;try{localStorage.setItem('qg:ocultar',on?'1':'0')}catch(e){}pinta();render();toast(on?'Valores ocultos':'Valores à mostra')};
+  const troca=n=>{if(n.nodeType===3&&/R\$\s?-?\d/.test(n.nodeValue)){const p=n.parentElement;if(p&&(p.closest('script,style,textarea')))return;n.nodeValue=n.nodeValue.replace(RE,'R$ •••••')}};
+  const esconde=(raiz)=>{raiz=raiz||document.body;if(!raiz)return;if(raiz.nodeType===3)return troca(raiz);const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);const L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(troca)};
+  /* números que sobem animados e telas que chegam depois: esconde na hora em que aparecem */
+  const vig=new MutationObserver(ms=>{if(!on)return;ms.forEach(m=>{if(m.type==='characterData')troca(m.target);else m.addedNodes.forEach(n=>esconde(n))})});
+  vig.observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+  A.ocultar=()=>{on=!on;try{localStorage.setItem('qg:ocultar',on?'1':'0')}catch(e){}pinta();if(on)esconde();render();toast(on?'Valores ocultos':'Valores à mostra')};
   const dr=doRender;doRender=function(){const r=dr.apply(this,arguments);if(on)esconde();return r};
-  pinta();
+  pinta();if(on)esconde();
 })();
 /* ===== Configurações: mostra a versão e um botão "Procurar atualização" ===== */
 (function(){
@@ -2984,11 +2987,31 @@ body.qg-oculto #view canvas{filter:blur(10px);pointer-events:none}`;document.hea
     const ks=Object.keys(ms).sort();if(ks.length>48){ks.slice(0,-48).forEach(k=>delete ms[k]);mud=true}
     if(mud)commit('fin');return mud};
   /* usa as listas guardadas quando o mês é passado */
-  const comMes=(m,f)=>{const s=m&&passado(m)&&M()[m];if(!s)return f();const R=S.fin.rendas,F=S.fin.fixas;S.fin.rendas=s.rendas;S.fin.fixas=s.fixas;try{return f()}finally{S.fin.rendas=R;S.fin.fixas=F}};
+  const comMes=(m,f)=>{const s=m&&M()[m];if(!s)return f();const R=S.fin.rendas,F=S.fin.fixas;S.fin.rendas=s.rendas;S.fin.fixas=s.fixas;try{return f()}finally{S.fin.rendas=R;S.fin.fixas=F}};
   const fo=fin;fin=function(m){return comMes(m,()=>fo(m))};
   const ap=aPagar;aPagar=function(m){return comMes(m,()=>ap(m))};
   const fr=finRendas;finRendas=function(){return comMes(ui.finMes,()=>fr.apply(this,arguments))};
   const ff=finFixas;finFixas=function(){return comMes(ui.finMes,()=>ff.apply(this,arguments))};
+  /* mudança nas rendas/contas fixas feita vendo um mês vale só desse mês em diante */
+  let pend=null;
+  const cp1=x=>JSON.parse(JSON.stringify(x));
+  const difs=(a,b)=>{const ma=new Map(a.map(x=>[x.id,x])),ids=new Set(b.map(x=>x.id)),o=[];
+    b.forEach(x=>{const v=ma.get(x.id);if(!v||JSON.stringify(v)!==JSON.stringify(x))o.push(['set',x,v||null])});a.forEach(x=>{if(!ids.has(x.id))o.push(['del',x])});return o};
+  /* leva a mudança para os meses seguintes, mas só no que ainda estava igual (o que você mudou num mês específico fica) */
+  const igual=(p,q)=>JSON.stringify(p)===JSON.stringify(q);
+  const aplicaEm=(L,ops)=>ops.forEach(([t,x,v])=>{const i=L.findIndex(y=>y.id===x.id);
+    if(t==='del'){if(i>=0&&igual(L[i],x))L.splice(i,1);return}
+    if(i<0){if(!v)L.push(cp1(x));return}
+    if(!v)return;const y=L[i];new Set([...Object.keys(x),...Object.keys(v)]).forEach(k=>{if(!igual(x[k],v[k])&&igual(y[k],v[k])){if(x[k]===undefined)delete y[k];else y[k]=cp1(x[k])}})});
+  const aplica=()=>{const p=pend;pend=null;const oR=difs(p.pre.rendas,p.alvo.rendas),oF=difs(p.pre.fixas,p.alvo.fixas);if(!oR.length&&!oF.length)return;
+    const ms=M();let k=curYM(),n=0;while(k<p.V&&n<60){if(!ms[k])ms[k]={rendas:cp(p.vivo.rendas),fixas:cp(p.vivo.fixas)};k=ymShift(k,1);n++}
+    Object.keys(ms).filter(x=>x>=p.V).forEach(x=>{aplicaEm(ms[x].rendas,oR);aplicaEm(ms[x].fixas,oF)});
+    aplicaEm(S.fin.rendas,oR);aplicaEm(S.fin.fixas,oF)};
+  /* abre o formulário com as contas do mês que você está vendo */
+  const prepara=V=>{const sn=M()[V],vivo={rendas:cp(S.fin.rendas),fixas:cp(S.fin.fixas)};
+    if(sn){const R=S.fin.rendas,F=S.fin.fixas;S.fin.rendas=sn.rendas;S.fin.fixas=sn.fixas;setTimeout(()=>{S.fin.rendas=R;S.fin.fixas=F},0)}
+    pend={V,vivo,alvo:sn||S.fin,pre:{rendas:cp((sn||S.fin).rendas),fixas:cp((sn||S.fin).fixas)}}};
+  const co=commit;commit=function(k){if(k==='fin'&&pend)aplica();return co.apply(this,arguments)};
   /* travas do mês passado */
   const abertos={};
   const SEMPRE=['novaRenda','editRenda','novaFixa','editFixa'];            // definição das contas: nunca muda no passado
@@ -2997,7 +3020,8 @@ body.qg-oculto #view canvas{filter:blur(10px);pointer-events:none}`;document.hea
   const avisa=act=>toast(SEMPRE.includes(act)?'Mês fechado: as contas fixas e rendas de '+ymLabel(ui.finMes).toLowerCase()+' ficam como estavam. Mude no mês atual.':'Mês fechado. Toque em "Desbloquear para corrigir" para mudar.');
   window.addEventListener('click',e=>{fecha();const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const act=el.dataset.act;
     if(act==='finAbrir'||act==='finFechar'){e.preventDefault();e.stopImmediatePropagation();if(act==='finAbrir')abertos[ui.finMes]=1;else delete abertos[ui.finMes];render();return}
-    if(travado(act)){e.preventDefault();e.stopImmediatePropagation();avisa(act)}},true);
+    if(travado(act)){e.preventDefault();e.stopImmediatePropagation();avisa(act);return}
+    if(route()==='financas'&&SEMPRE.includes(act)&&!passado(ui.finMes))prepara(ui.finMes)},true);
   window.addEventListener('submit',e=>{if(e.target&&e.target.id==='quickVar'&&travado('novoLanc')){e.preventDefault();e.stopImmediatePropagation();avisa('novoLanc')}},true);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fecha()});
   const st=document.createElement('style');st.textContent=`
@@ -3016,7 +3040,7 @@ body.fin-passado.fin-travado .pago-dica,body.fin-passado .pago-dica{display:none
     const p=route()==='financas'&&passado(ui.finMes),ab=!!abertos[ui.finMes];
     document.body.classList.toggle('fin-passado',p);document.body.classList.toggle('fin-travado',p&&!ab);
     if(p&&!document.querySelector('#view .mes-fechado')){const alvo=document.querySelector('#view .fin-jump')||document.querySelector('#view .kpis');
-      const html='<div class="mes-fechado'+(ab?' aberto':'')+'">'+CAD+'<span><b>'+ymLabel(ui.finMes)+' está fechado.</b> '+(ab?'Você pode marcar pago e corrigir lançamentos deste mês. As contas fixas e rendas continuam como estavam.':'Ele fica como estava. Mudanças nas contas fixas e rendas valem do mês atual em diante.')+'</span>'+
+      const html='<div class="mes-fechado'+(ab?' aberto':'')+'">'+CAD+'<span><b>'+ymLabel(ui.finMes)+' está fechado.</b> '+(ab?'Você pode marcar pago e corrigir lançamentos deste mês. As contas fixas e rendas continuam como estavam.':'Ele fica como estava. Mudanças nas contas fixas e rendas valem só do mês em que você mudar em diante.')+'</span>'+
         (ab?'<button class="btn sm" data-act="finFechar">Fechar de novo</button>':'<button class="btn sm ghost" data-act="finAbrir">Desbloquear para corrigir</button>')+'</div>';
       if(alvo)alvo.insertAdjacentHTML(alvo.classList.contains('fin-jump')?'afterend':'beforebegin',html)}
     return r};
@@ -3050,7 +3074,7 @@ body.fin-passado.fin-travado .pago-dica,body.fin-passado .pago-dica{display:none
 initStore();
 aplicarCor(PERFIL.cor);
 if(!PERFIL_OK())setTimeout(()=>abrirConfig(true),80);
-window.QG_VER=24;
+window.QG_VER=25;
 (function(){if(true||!/^https?:$/.test(location.protocol))return;
   const tinha=!!navigator.serviceWorker.controller;let recarregou=false;
   const ocupado=()=>!!document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
