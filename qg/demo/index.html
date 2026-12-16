@@ -3151,10 +3151,32 @@ body.fin-passado.fin-travado .pago-dica,body.fin-passado .pago-dica{display:none
       el.classList.remove('d-and','d-ok','d-atr');const c=classe(d);if(c)el.classList.add(c)});
     return r};
 })();
+/* ===== Demandas: Standby vira uma coluna/status próprio (A fazer · Em andamento · Concluído · Standby) ===== */
+(function(){
+  if(!DSTAT.some(s=>s[0]==='standby'))DSTAT.push(['standby','Standby']);
+  const sync=()=>{(S.dem.items||[]).forEach(d=>{
+    if(d.standby&&d.status!=='standby'&&d.status!=='feito'&&!d._sbMig){d.antes=d.status;d.status='standby'}
+    d._sbMig=1;d.standby=d.status==='standby'})};
+  sync();
+  const co=commit;commit=function(k){if(k==='dem')sync();return co.apply(this,arguments)};
+  A.demSb=el=>{const d=byId(S.dem.items,el.dataset.id);if(!d)return;
+    if(d.status==='standby'){d.status=d.antes&&d.antes!=='standby'?d.antes:'afazer';toast('Demanda saiu do standby')}
+    else{d.antes=d.status;d.status='standby';toast('Demanda em standby')}
+    commit('dem')};
+  A.demMv=e=>{const d=byId(S.dem.items,e.dataset.id);if(!d)return;const i=DSTAT.findIndex(s=>s[0]===d.status);
+    d.status=DSTAT[Math.max(0,Math.min(DSTAT.length-1,i+ +e.dataset.d))][0];if(d.status==='feito')d.concluido=today();commit('dem')};
+  const st=document.createElement('style');st.textContent=`
+#view .dem-board .col[data-drop="dem:afazer"]{border-top:3px solid #94a3b8!important}
+#view .dem-board .col[data-drop="dem:andamento"]{border-top:3px solid #8b5cf6!important}
+#view .dem-board .col[data-drop="dem:feito"]{border-top:3px solid #22c55e!important}
+#view .dem-board .col[data-drop="dem:standby"]{border-top:3px solid #eab308!important;background:rgba(250,204,21,.07)}`;document.head.appendChild(st);
+  /* a demanda em standby não precisa da etiqueta repetida dentro da coluna Standby */
+  const dr=doRender;doRender=function(){if(S&&S.dem)sync();const r=dr.apply(this,arguments);if(route()==='demandas')document.querySelectorAll('#view .col[data-drop="dem:standby"] .badge.sb').forEach(b=>b.remove());return r};
+})();
 initStore();
 aplicarCor(PERFIL.cor);
 if(!PERFIL_OK())setTimeout(()=>abrirConfig(true),80);
-window.QG_VER=27;
+window.QG_VER=28;
 (function(){if(true||!/^https?:$/.test(location.protocol))return;
   const tinha=!!navigator.serviceWorker.controller;let recarregou=false;
   const ocupado=()=>!!document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
