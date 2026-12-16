@@ -3071,10 +3071,47 @@ body.fin-passado.fin-travado .pago-dica,body.fin-passado .pago-dica{display:none
       t.classList.add('standby');const td=t.children[3];if(td)td.insertAdjacentHTML('beforeend',' <span class="badge sb">Standby</span>')});
     return r};
 })();
+/* ===== Início: "O que fazer hoje" (a rotina programada aparece na tela inicial) ===== */
+(function(){
+  const cor=c=>((rotCats().find(x=>x[0]===c)||[])[1])||'var(--accent)';
+  const agoraMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+  function wHoje(){const d=today(),L=[...rotLista(d)].sort((a,b)=>(a.ini||'').localeCompare(b.ini||''));const n=agoraMin();
+    const feitos=L.filter(b=>b.feito).length;
+    const atual=L.find(b=>!b.feito&&b.ini&&toMin(b.ini)<=n&&toMin(b.fim||b.ini)>n),prox=L.find(b=>!b.feito&&b.ini&&toMin(b.ini)>n);
+    let corpo;
+    if(!L.length)corpo=`<div class="hj-vazio"><p class="muted small" style="margin:0 0 10px">Nada programado para hoje. Programe sua rotina e ela aparece aqui todo dia.</p><button class="btn sm pri" data-act="hojeNovo">+ Programar o dia</button></div>`;
+    else corpo=`<div class="hj-topo">${atual?`<div class="hj-agora" style="--c:${cor(atual.cat)}"><span>Agora</span><b>${esc(atual.titulo)}</b><small>até ${esc(atual.fim||'')}</small></div>`:prox?`<div class="hj-agora prox" style="--c:${cor(prox.cat)}"><span>Próximo · ${esc(prox.ini)}</span><b>${esc(prox.titulo)}</b></div>`:`<div class="hj-agora fim"><span>${feitos===L.length?'Tudo feito hoje':'Fim do dia'}</span><b>${feitos} de ${L.length} feitos</b></div>`}</div>
+      <div class="bar" style="margin:10px 0"><span style="width:${Math.round(100*feitos/L.length)}%"></span></div>
+      <div class="hj-lista">${L.map(b=>{const pas=b.fim&&toMin(b.fim)<=n,ag=b===atual;return `<div class="hj-i ${b.feito?'ok':''} ${ag?'now':''} ${pas&&!b.feito?'pas':''}" style="--c:${cor(b.cat)}">
+        <button class="hj-ck" data-act="hojeFeito" data-id="${b.id}" aria-pressed="${!!b.feito}" aria-label="${b.feito?'Desmarcar':'Marcar como feito'}: ${esc(b.titulo)}">${b.feito?svgI('check',''):''}</button>
+        <time>${esc(b.ini||'')}</time><span>${esc(b.titulo)}</span></div>`}).join('')}</div>
+      <div class="split small" style="margin-top:8px"><span class="muted">${feitos} de ${L.length} feitos</span><span role="button" tabindex="0" data-act="rotAbrir" style="color:var(--accent);cursor:pointer;font-weight:700">programar</span></div>`;
+    return wdg('agenda','var(--accent)','clock','O que fazer hoje','s8 w-hoje',corpo,plusBtn('hojeNovo','Programar bloco'))}
+  A.hojeFeito=el=>{const d=today(),L=rotLista(d),b=L.find(x=>x.id===el.dataset.id);if(!b)return;b.feito=!b.feito;rotSalvar(d,L);if(b.feito)toast('Feito: '+b.titulo)};
+  A.hojeNovo=()=>{const h=new Date();h.setMinutes(0);h.setHours(Math.min(23,h.getHours()+1));rotForm(null,today(),String(h.getHours()).padStart(2,'0')+':00')};
+  const hd=homeDash;homeDash=function(){const html=hd.apply(this,arguments);const i=html.indexOf('</section>');/* logo depois dos números do topo */
+    return i>0?html.slice(0,i+10)+wHoje()+html.slice(i+10):html};
+  const st=document.createElement('style');st.textContent=`
+.w-hoje .hj-agora{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;border-left:4px solid var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 12%,transparent)}
+.w-hoje .hj-agora span{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c,var(--accent))}
+.w-hoje .hj-agora b{font-size:17px;line-height:1.2}
+.w-hoje .hj-agora small{color:var(--muted)}
+.w-hoje .hj-agora.fim{--c:var(--ok)}
+.w-hoje .hj-lista{display:flex;flex-direction:column;gap:5px;max-height:320px;overflow:auto}
+.w-hoje .hj-i{display:grid;grid-template-columns:26px 44px 1fr;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 8%,transparent)}
+.w-hoje .hj-i time{font-size:12px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.w-hoje .hj-i span{font-size:13.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-hoje .hj-i.now{box-shadow:0 0 0 2px var(--c)}
+.w-hoje .hj-i.ok span{text-decoration:line-through;opacity:.55}
+.w-hoje .hj-i.pas{opacity:.6}
+.w-hoje .hj-ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--c);background:transparent;display:grid;place-items:center;padding:0;cursor:pointer;color:#fff}
+.w-hoje .hj-ck svg{width:14px;height:14px}
+.w-hoje .hj-i.ok .hj-ck{background:var(--c)}`;document.head.appendChild(st);
+})();
 initStore();
 aplicarCor(PERFIL.cor);
 if(!PERFIL_OK())setTimeout(()=>abrirConfig(true),80);
-window.QG_VER=25;
+window.QG_VER=26;
 (function(){if(true||!/^https?:$/.test(location.protocol))return;
   const tinha=!!navigator.serviceWorker.controller;let recarregou=false;
   const ocupado=()=>!!document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
