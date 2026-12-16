@@ -3108,10 +3108,53 @@ body.fin-passado.fin-travado .pago-dica,body.fin-passado .pago-dica{display:none
 .w-hoje .hj-ck svg{width:14px;height:14px}
 .w-hoje .hj-i.ok .hj-ck{background:var(--c)}`;document.head.appendChild(st);
 })();
+/* ===== Botão "Add à tela inicial" lá em cima (some quando o app já está instalado) ===== */
+(function(){
+  const inst=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__qgInstalar=e;render()});
+  addEventListener('appinstalled',()=>{window.__qgInstalar=null;try{localStorage.setItem('qg:instalado','1')}catch(e){}render();toast('Pronto! O Meu QG está na sua tela inicial')});
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const passos=()=>ios?'<ol><li>Toque no botão <b>Compartilhar</b> <span aria-hidden="true">(o quadrado com a seta para cima)</span> na barra do Safari.</li><li>Role e toque em <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>. O ícone do Meu QG aparece na sua tela.</li></ol><p class="small muted">No iPhone isso só funciona pelo Safari.</p>'
+    :/android/i.test(navigator.userAgent)?'<ol><li>Toque no menu <b>⋮</b> do navegador (canto de cima).</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone do Meu QG aparece na sua tela.</li></ol>'
+    :'<ol><li>Na barra de endereço, clique no ícone de <b>instalar</b> (um monitor com seta) ou abra o menu <b>⋮</b>.</li><li>Clique em <b>Instalar Meu QG</b>.</li></ol>';
+  const ajuda=()=>{document.getElementById('qgAddDlg')?.remove();const d=document.createElement('div');d.id='qgAddDlg';
+    d.innerHTML='<div class="qa-fundo"></div><div class="qa-box" role="dialog" aria-modal="true" aria-label="Adicionar à tela inicial"><b class="qa-t">Add à tela inicial</b>'+passos()+'<button type="button" class="btn pri" id="qaOk">Entendi</button></div>';
+    document.body.appendChild(d);const f=()=>d.remove();d.querySelector('#qaOk').onclick=f;d.querySelector('.qa-fundo').onclick=f};
+  A.addTela=async()=>{const p=window.__qgInstalar;if(p){try{p.prompt();const r=await p.userChoice;if(r&&r.outcome==='accepted'){window.__qgInstalar=null;render()}}catch(e){ajuda()}return}ajuda()};
+  const st=document.createElement('style');st.textContent=`
+.add-tela{display:inline-flex;align-items:center;gap:7px;margin:0 0 10px;padding:7px 13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink,#fff);font:700 13px/1 inherit;cursor:pointer;box-shadow:var(--shadow)}
+.add-tela svg{width:15px;height:15px}
+#qgAddDlg{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px}
+#qgAddDlg .qa-fundo{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#qgAddDlg .qa-box{position:relative;max-width:380px;width:100%;background:var(--surface,#fff);color:var(--fg,#111);border-radius:16px;padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#qgAddDlg .qa-t{display:block;font-size:17px;margin-bottom:8px}
+#qgAddDlg ol{margin:0 0 10px;padding-left:20px;line-height:1.5;font-size:14px}
+#qgAddDlg li{margin-bottom:6px}
+#qgAddDlg .btn{width:100%;justify-content:center;margin-top:6px}`;document.head.appendChild(st);
+  const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 8v6M9 11h6"/></svg>';
+  const dr=doRender;doRender=function(){const r=dr.apply(this,arguments);
+    if(!inst()){const h=document.querySelector('#view header.hd');if(h&&!h.querySelector('.add-tela')){const m=h.querySelector('.eyebrow');(m||h.firstChild)&&h.insertBefore(Object.assign(document.createElement('div'),{innerHTML:'<button type="button" class="add-tela" data-act="addTela">'+IC+'Add à tela inicial</button>'}),m||h.firstChild)}}
+    return r};
+})();
+/* ===== Demandas: cor do cartão pela situação (andamento roxo, feita verde, standby amarelo, atrasada vermelho) ===== */
+(function(){
+  const st=document.createElement('style');st.textContent=`
+#view .card.d-and{background:rgba(139,92,246,.18)!important;border-color:rgba(139,92,246,.5)!important}
+#view .card.d-ok{background:rgba(34,197,94,.18)!important;border-color:rgba(34,197,94,.5)!important}
+#view .card.d-atr{background:rgba(239,68,68,.16)!important;border-color:rgba(239,68,68,.55)!important}
+#view tr.d-and td{background:rgba(139,92,246,.13)}
+#view tr.d-ok td{background:rgba(34,197,94,.13)}
+#view tr.d-atr td{background:rgba(239,68,68,.12)}`;document.head.appendChild(st);
+  const classe=d=>d.status==='feito'?'d-ok':d.standby?'':(d.prazo&&daysTo(d.prazo)<0)?'d-atr':d.status==='andamento'?'d-and':'';
+  const dr=doRender;doRender=function(){const r=dr.apply(this,arguments);if(route()!=='demandas')return r;
+    document.querySelectorAll('#view .card[data-act="editDem"][data-id],#view tr[data-act="editDem"][data-id]').forEach(el=>{const d=byId(S.dem.items,el.dataset.id);if(!d)return;
+      el.classList.remove('d-and','d-ok','d-atr');const c=classe(d);if(c)el.classList.add(c)});
+    return r};
+})();
 initStore();
 aplicarCor(PERFIL.cor);
 if(!PERFIL_OK())setTimeout(()=>abrirConfig(true),80);
-window.QG_VER=26;
+window.QG_VER=27;
 (function(){if(true||!/^https?:$/.test(location.protocol))return;
   const tinha=!!navigator.serviceWorker.controller;let recarregou=false;
   const ocupado=()=>!!document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
