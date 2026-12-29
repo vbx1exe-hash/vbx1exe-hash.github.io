@@ -37,7 +37,7 @@
   tr[5]={dia:5,nome:'Costas e bíceps',exercicios:'Puxada frente 4x10\nRemada 3x12\nRosca direta 3x12'};
   var ag={};ag[hoje]=1250;
   put('saude',{peso:[{kg:72.4,data:d(-21)},{kg:71.8,data:d(-14)},{kg:71.1,data:d(-7)},{kg:70.6,data:hoje}],metaPeso:68,altura:0,refeicoes:[],metaKcal:2000,metaProt:110,agua:ag,metaAgua:3000,treinos:tr,checkins:[],registros:{}});
-  put('estudos',{livros:[{id:'b1',titulo:'Hábitos Atômicos',autor:'James Clear',tipo:'Livro',pag:142,total:320,status:'lendo',inicio:d(-12),fim:'',notas:'1% melhor por dia'},{id:'b2',titulo:'Curso de Excel',autor:'',tipo:'Curso',pag:8,total:20,status:'lendo',inicio:d(-20),fim:'',notas:''}],fac:[{id:'a1',titulo:'Trabalho de Marketing Digital',disciplina:'Marketing',tipo:'Trabalho',data:d(5)}],metaLivros:12});
+  put('estudos',{livros:[{id:'b1',titulo:'Hábitos Atômicos',autor:'James Clear',tipo:'Livro',pag:142,total:320,status:'lendo',inicio:d(-12),fim:'',notas:'1% melhor por dia'},{id:'b2',titulo:'Curso de Excel',autor:'',tipo:'Curso',pag:8,total:20,status:'lendo',inicio:d(-20),fim:'',notas:''}],fac:[{id:'a1',titulo:'Trabalho de Marketing Digital',disciplina:'Marketing',tipo:'Trabalho',data:d(5)}],metaLivros:12,metas:[{id:'m1',titulo:'Ler 12 livros',area:'Estudos',ano:hoje.slice(0,4),alvo:12,feito:9},{id:'m2',titulo:'Terminar o curso de Excel',area:'Trabalho',ano:hoje.slice(0,4),ok:true},{id:'m3',titulo:'Fazer uma viagem em família',area:'Viagem',ano:hoje.slice(0,4)}]});
   put('cont',{posts:[{id:'p1',titulo:'3 apps que organizam sua semana',formato:'Reels',pilar:'Dicas',status:'roteiro',data:d(2)},{id:'p2',titulo:'Bastidores do meu dia',formato:'Stories',pilar:'Bastidores',status:'ideia',data:''}],metricas:[],handle:''});
 })();
 </script>
@@ -1582,7 +1582,7 @@ const LIVRO_F=[{k:'titulo',label:'Título',req:1,full:1},{k:'autor',label:'Autor
 const FAC_F=[{k:'titulo',label:'Atividade',req:1,full:1,ph:'Ex.: Trabalho de Marketing Digital'},{k:'disciplina',label:'Disciplina'},{k:'tipo',label:'Tipo',type:'select',options:['Prova','Trabalho','Leitura','Seminário','Exercícios','Projeto']},{k:'prazo',label:'Prazo',type:'date'},{k:'status',label:'Status',type:'select',options:[['pendente','Pendente'],['fazendo','Fazendo'],['entregue','Entregue']]},{k:'nota',label:'Nota',type:'num'},{k:'peso',label:'Peso na média',type:'num'},{k:'notas',label:'Observações',type:'textarea'}];
 function vEst(){const E=S.estudos;const ano=today().slice(0,4);const lidosAno=E.livros.filter(l=>l.status==='lido'&&(l.fim||'').startsWith(ano)).length;
   const pend=E.fac.filter(f=>f.status!=='entregue');
-  const tabs=`<div class="tabs">${[['leituras','Leituras e cursos'],['faculdade','Faculdade']].map(([k,l])=>`<button role="tab" aria-selected="${ui.estTab===k}" data-act="estTab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const tabs=`<div class="tabs">${[['leituras','Leituras e cursos'],['faculdade','Faculdade'],['metas','Metas do ano']].map(([k,l])=>`<button role="tab" aria-selected="${ui.estTab===k}" data-act="estTab" data-k="${k}">${l}</button>`).join('')}</div>`;
   let body='';
   if(ui.estTab==='leituras'){const grp=[['lendo','Lendo agora','book'],['quero','Fila','list'],['lido','Concluídos','check']];
     const cor={lendo:tok('--accent'),quero:tok('--info'),lido:tok('--ok')};
@@ -1591,12 +1591,12 @@ function vEst(){const E=S.estudos;const ano=today().slice(0,4);const lidosAno=E.
         ${L.map(b=>{const p=b.total?Math.min(100,Math.round(100*(b.pag||0)/b.total)):0;
           return `<div class="card" data-drag="livro" data-act="editLivro" data-id="${b.id}" style="--c:${cor[k]}"><div class="split" style="align-items:flex-start;gap:8px"><b>${esc(b.titulo)}${b.ex?'<span class="ex">exemplo</span>':''}</b><button class="icon-btn card-ed" data-act="editLivro" data-id="${b.id}" aria-label="Editar ${esc(b.titulo)}">${svgI('edit','')}</button></div><span class="small muted">${esc(b.autor||'')}${b.autor?' · ':''}${esc(b.tipo||'Livro')}</span>${k!=='quero'&&b.total?`<div class="split small"><span class="num">${nf(b.pag||0)}/${nf(b.total||0)}</span><b>${p}%</b></div><div class="bar ${k==='lido'?'ok':''}"><span style="width:${p}%"></span></div>`:''}${livroDatas(b,k)}${k==='lendo'?`<div class="hstack"><button class="btn sm" data-act="pag" data-id="${b.id}" data-n="10">+10 pág.</button><button class="btn sm" data-act="pag" data-id="${b.id}" data-n="25">+25</button></div>`:''}</div>`}).join('')||`<div class="col-vazia">${k==='lendo'?'Arraste um livro da Fila para cá ou toque no +':k==='quero'?'Coloque aqui o que quer ler depois':'Arraste para cá o que terminar'}</div>`}</div>`}).join('')}</div>
     <p class="drag-hint">${svgI('grid','')} Arraste os livros entre as colunas. Toque no cartão ou no lápis para editar.</p>`}
-  else{const F=[...E.fac].sort((a,b)=>(a.status==='entregue')-(b.status==='entregue')||(a.prazo||'9').localeCompare(b.prazo||'9'));
+  else if(ui.estTab==='metas')body=vMano();else{const F=[...E.fac].sort((a,b)=>(a.status==='entregue')-(b.status==='entregue')||(a.prazo||'9').localeCompare(b.prazo||'9'));
     const disc={};E.fac.filter(f=>f.nota!==''&&f.nota!=null&&f.status==='entregue').forEach(f=>{const d=f.disciplina||'—';disc[d]=disc[d]||{s:0,p:0};const w=+f.peso||1;disc[d].s+=(+f.nota||0)*w;disc[d].p+=w});
     body=`<section class="panel"><div class="panel-hd"><div><h2 class="h2">Atividades da faculdade</h2><div class="muted small">Provas, trabalhos e leituras com prazo. Pendentes primeiro.</div></div><button class="btn pri" data-act="novaFac">+ Atividade</button></div>
     ${F.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Atividade</th><th>Disciplina</th><th>Tipo</th><th>Início</th><th>Fim</th><th>Status</th><th class="r">Nota</th></tr></thead><tbody>${F.map(f=>`<tr class="click ${f.status==='entregue'?'off':''}" data-act="editFac" data-id="${f.id}"><td>${esc(f.titulo)}${f.ex?'<span class="ex">exemplo</span>':''}</td><td>${esc(f.disciplina||'—')}</td><td>${esc(f.tipo)}</td><td class="num">${f.inicio?fmtD(f.inicio):'—'}</td><td>${prazoBadge(f.prazo,f.status==='entregue')}</td><td>${{pendente:'Pendente',fazendo:'Fazendo',entregue:'Entregue'}[f.status]||'—'}</td><td class="r">${f.nota!==''&&f.nota!=null&&f.status==='entregue'?nf(f.nota,1):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Cadastre as atividades do semestre.</div>'}</section>
     ${Object.keys(disc).length?`<section class="panel"><div class="panel-hd"><h2 class="h2">Médias por disciplina</h2></div><div class="kpis">${Object.entries(disc).map(([d,v])=>`<div class="kpi"><span class="l">${esc(d)}</span><span class="v ${v.s/v.p>=7?'up':v.s/v.p<6?'down':''}">${nf(v.s/v.p,1)}</span></div>`).join('')}</div></section>`:''}`}
-  return header('Estudos // <em>leitura · faculdade · cursos</em>','Cabeça <span class="tag">afiada.</span>','',`<button class="btn" data-act="cfgEst">Meta anual</button>`)+
+  return header('Estudos // <em>leitura · faculdade · cursos</em>','Cabeça <span class="tag">afiada.</span>','',`<button class="btn" data-act="cfgEst">Meta de livros</button>`)+
   `<section class="kpis"><div class="kpi hot"><span class="l">Livros em ${ano}</span><span class="v">${lidosAno}/${E.metaLivros||'—'}</span><span class="d">meta anual</span></div><div class="kpi"><span class="l">Lendo agora</span><span class="v">${E.livros.filter(l=>l.status==='lendo').length}</span></div><div class="kpi"><span class="l">Faculdade pendente</span><span class="v">${pend.length}</span><span class="d ${pend.some(f=>f.prazo&&daysTo(f.prazo)<0)?'down':''}">${pend.filter(f=>f.prazo&&daysTo(f.prazo)<0).length} atrasada(s)</span></div><div class="kpi"><span class="l">Próxima entrega</span><span class="v" style="font-size:18px">${(()=>{const n=pend.filter(f=>f.prazo&&daysTo(f.prazo)>=0).sort((a,b)=>a.prazo.localeCompare(b.prazo))[0];return n?esc(n.titulo):'—'})()}</span><span class="d">${(()=>{const n=pend.filter(f=>f.prazo&&daysTo(f.prazo)>=0).sort((a,b)=>a.prazo.localeCompare(b.prazo))[0];return n?fmtDL(n.prazo):''})()}</span></div></section>`+tabs+body}
 
 /* =========================================================
@@ -3173,10 +3173,48 @@ body.fin-passado.fin-travado .pago-dica,body.fin-passado .pago-dica{display:none
   /* a demanda em standby não precisa da etiqueta repetida dentro da coluna Standby */
   const dr=doRender;doRender=function(){if(S&&S.dem)sync();const r=dr.apply(this,arguments);if(route()==='demandas')document.querySelectorAll('#view .col[data-drop="dem:standby"] .badge.sb').forEach(b=>b.remove());return r};
 })();
+/* ===== Estudos: Metas do ano ===== */
+TAB_IC.metas='star';
+const MANO=()=>S.estudos.metas||(S.estudos.metas=[]);
+const manoNum=m=>+m.alvo>0;
+const manoFeita=m=>manoNum(m)?(+m.feito||0)>=+m.alvo:!!m.ok;
+const MANO_COR={Estudos:'#3b82f6',Trabalho:'#8b5cf6',Dinheiro:'#22a35a','Saúde':'#ef4444',Pessoal:'#f26b1d',Viagem:'#0ea5b7',Outra:'#8c8580'};
+const manoAno=()=>+ui.metaAno||+today().slice(0,4);
+const MANO_F=()=>{const a=+today().slice(0,4),anos=[...new Set([a-1,a,a+1,a+2,manoAno()])].sort();
+  return [{k:'titulo',label:'Sua meta',req:1,full:1,ph:'Ex.: Ler 12 livros'},{k:'area',label:'Área',type:'select',options:Object.keys(MANO_COR)},{k:'ano',label:'Ano',type:'select',options:anos.map(String)},
+    {k:'alvo',label:'Número para chegar (opcional)',type:'num',ph:'Ex.: 12'},{k:'feito',label:'Quanto já fez',type:'num',ph:'Ex.: 3'},{k:'prazo',label:'Até quando (opcional)',type:'date'},{k:'notas',label:'Anotações',type:'textarea',ph:'Por que quero isso e qual o primeiro passo'}]};
+function vMano(){const ano=manoAno(),L=MANO().filter(m=>+m.ano===ano).sort((a,b)=>manoFeita(a)-manoFeita(b)||(a.prazo||'9').localeCompare(b.prazo||'9'));
+  const ok=L.filter(manoFeita).length;
+  return `<section class="panel metas"><div class="panel-hd"><div class="hstack"><button class="icon-btn" data-act="manoAno" data-d="-1" aria-label="Ano anterior">‹</button><h2 class="h2">Metas de ${ano}</h2><button class="icon-btn" data-act="manoAno" data-d="1" aria-label="Próximo ano">›</button></div><button class="btn pri" data-act="manoNova">+ Meta</button></div>
+  ${L.length?`<div class="split small"><span class="muted">${ok} de ${L.length} ${ok===1?'concluída':'concluídas'}</span><b>${Math.round(100*ok/L.length)}%</b></div><div class="bar ok" style="margin:6px 0 14px"><span style="width:${Math.round(100*ok/L.length)}%"></span></div>
+  <div class="mano-grid">${L.map(m=>{const f=manoFeita(m),p=manoNum(m)?Math.min(100,Math.round(100*(+m.feito||0)/+m.alvo)):0;
+    return `<div class="mano-i ${f?'ok':''}" style="--c:${MANO_COR[m.area]||MANO_COR.Outra}" data-act="manoEdit" data-id="${m.id}"><button class="mano-ck" data-act="manoOk" data-id="${m.id}" aria-pressed="${f}" aria-label="${f?'Desmarcar':'Marcar como concluída'}: ${esc(m.titulo)}">${f?svgI('check',''):''}</button>
+    <div class="mano-c"><b>${esc(m.titulo)}</b><div class="hstack" style="gap:6px;flex-wrap:wrap"><span class="chip" style="--c:${MANO_COR[m.area]||MANO_COR.Outra}"><i></i>${esc(m.area||'Outra')}</span>${m.prazo?`<span class="badge ${!f&&daysTo(m.prazo)<0?'bad':''}">até ${fmtD(m.prazo)}</span>`:''}</div>
+    ${m.notas?`<p class="small muted mano-n">${esc(m.notas)}</p>`:''}
+    ${manoNum(m)?`<div class="split small"><span class="num">${nf(+m.feito||0)} de ${nf(+m.alvo)}</span><span class="hstack" style="gap:8px"><b>${p}%</b>${f?'':`<button class="btn sm" data-act="manoMais" data-id="${m.id}" aria-label="Somar 1 em ${esc(m.titulo)}">+1</button>`}</span></div><div class="bar ${f?'ok':''}"><span style="width:${p}%"></span></div>`:''}</div></div>`}).join('')}</div>`
+  :`<div class="empty">Nenhuma meta para ${ano}. Toque em “+ Meta” e anote o que você quer conquistar.</div>`}</section>`}
+(function(){
+  A.manoAno=e=>{ui.metaAno=manoAno()+ +e.dataset.d;render()};
+  A.manoNova=()=>crud(MANO(),null,MANO_F(),'Meta','estudos',{defaults:{ano:String(manoAno()),area:'Estudos'}});
+  A.manoEdit=e=>{const m=byId(MANO(),e.dataset.id);if(m)crud(MANO(),m,MANO_F(),'Meta','estudos')};
+  A.manoMais=e=>{const m=byId(MANO(),e.dataset.id);if(!m)return;m.feito=(+m.feito||0)+1;commit('estudos');if(manoFeita(m))toast('Meta concluída: '+m.titulo)};
+  /* em meta com número, marcar completa o número e desmarcar volta para onde estava */
+  A.manoOk=e=>{const m=byId(MANO(),e.dataset.id);if(!m)return;const f=manoFeita(m);
+    if(manoNum(m)){if(f)m.feito=m.antes!=null&&+m.antes<+m.alvo?m.antes:Math.max(0,+m.alvo-1);else{m.antes=+m.feito||0;m.feito=+m.alvo}}else m.ok=!f;
+    commit('estudos');if(!f)toast('Meta concluída: '+m.titulo)};
+  const st=document.createElement('style');st.textContent=`
+.mano-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px}
+.mano-i{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:12px;border-radius:14px;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 9%,transparent);cursor:pointer}
+.mano-c{display:flex;flex-direction:column;gap:7px;min-width:0}.mano-c>b{overflow-wrap:anywhere;line-height:1.25}
+.mano-n{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.mano-ck{width:28px;height:28px;border-radius:8px;border:2px solid var(--c);background:transparent;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.mano-ck svg{width:16px;height:16px}
+.mano-i.ok .mano-ck{background:var(--c)}.mano-i.ok .mano-c>b{text-decoration:line-through;opacity:.6}`;document.head.appendChild(st);
+})();
 initStore();
 aplicarCor(PERFIL.cor);
 if(!PERFIL_OK())setTimeout(()=>abrirConfig(true),80);
-window.QG_VER=28;
+window.QG_VER=29;
 (function(){if(true||!/^https?:$/.test(location.protocol))return;
   const tinha=!!navigator.serviceWorker.controller;let recarregou=false;
   const ocupado=()=>!!document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
